@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FL skill tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a closing-lecture slide; calm, proud, readable from the back row.
+   IDEA: an RPG skill tree whose nodes are earned by putting points in from course modules.
+   PICTURE: the tree itself, full stage, roots (foundations) at the bottom, the goal at the top.
+   COLOUR and TYPE: deep night ground; one hue per course module for the points; Sora titles, Inter text.
+   LAYOUT: fixed 16:9 stage scaled to the window, tier names on the left, controls under the stage. */
+:root{color-scheme:dark;--bg:#0b0f17;--bg2:#121a28;--ink:#e8edf5;--mute:#8a96aa;--line:#2a3550;
+--F:#4fd1c5;--U:#5ea8ff;--S:#8f8cff;--P:#cf86ff;--W:#f5c04a;--J:#ff9157;--M:#ff6fae}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+.wrap{position:relative;width:100vw;height:calc(100vh - 58px);display:grid;place-items:center;overflow:hidden}
+.stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;
+ background:radial-gradient(1100px 600px at 50% 100%,#16223a 0%,transparent 70%),radial-gradient(700px 380px at 50% 0%,#1d1730 0%,transparent 70%),var(--bg)}
+svg.edges{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none}
+.edge{fill:none;stroke:var(--ec);stroke-width:2.2;stroke-dasharray:var(--ed);transition:opacity .5s,stroke-width .3s}
+.edge.ghost{stroke-dasharray:5 6;stroke:#5a6684}
+.edge.hot{stroke-width:3.4}
+.port{fill:var(--ec);stroke:#0b0f17;stroke-width:1.5}
+.tier{position:absolute;left:36px;width:140px;color:var(--mute);font:600 15px Sora,sans-serif;transition:opacity .5s}
+.tier b{display:block;color:#c3cde0;font-size:19px;font-weight:600}
+.node{position:absolute;width:312px;padding:12px 14px 12px;border-radius:14px;background:linear-gradient(180deg,#1a2335,#131a28);
+ border:1px solid #2f3b57;box-shadow:0 10px 30px #0008,inset 0 1px 0 #ffffff14;transition:opacity .5s,transform .5s,border-color .3s;cursor:default}
+.node h3{margin:0 0 7px;font:600 19px/1.15 Sora,sans-serif;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.node h3 small{font:500 13px Inter;color:var(--mute);white-space:nowrap}
+.pt{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;font-size:14.5px;line-height:1.3;padding:3px 0;transition:opacity .3s}
+.pt i{width:12px;height:12px;transform:rotate(45deg);border-radius:2px;background:var(--c);box-shadow:0 0 10px var(--c)}
+.pt em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--c)}
+.node.goal{width:290px;text-align:center;border-color:#e9d48a;background:linear-gradient(180deg,#2a2416,#17140e);box-shadow:0 0 40px #e9c95a33,0 10px 30px #0008}
+.node.goal h3{justify-content:center;font-size:20px}
+.node.goal p{margin:0;color:#d8cfae;font-size:14px}
+.node.ghost{width:200px;background:#0f1420;border:1px dashed #3d4964;box-shadow:none;color:#aab4c6}
+.node.ghost h3{font-size:15.5px;white-space:nowrap;color:#c7cfdd}
+.node.ghost p{margin:0;font-size:13px;color:var(--mute)}
+.hidden{opacity:0!important;transform:translateY(14px);pointer-events:none}
+.dim{opacity:.22}
+.node.dim{opacity:.28}
+.node.hl{border-color:#c9d6ee}
+.foot{position:absolute;bottom:22px;left:36px;right:40px;display:flex;justify-content:space-between;align-items:baseline;color:var(--mute);font-size:15px}
+.foot strong{font:700 24px Sora,sans-serif;color:var(--ink);margin-right:12px}
+.bar{height:58px;display:flex;align-items:center;gap:10px;padding:0 16px;background:#0e1320;border-top:1px solid #1d2638;overflow-x:auto;white-space:nowrap}
+.bar button{font:500 14px Inter;color:var(--ink);background:#1a2234;border:1px solid #2c3852;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.bar button:focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
+.bar button[aria-pressed=true]{background:#2a3654;border-color:#8fa6d6}
+.bar .sw{width:11px;height:11px;transform:rotate(45deg);border-radius:2px;background:var(--c)}
+.bar .sep{width:1px;height:26px;background:#2c3852;margin:0 4px;flex:none}
+.bar .hint{color:var(--mute);font-size:13px;margin-left:auto;padding-left:12px}
+body.export .bar{display:none}body.export .wrap{height:100vh}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><div class="stage" id="stage">
+<svg class="edges" id="edges" viewBox="0 0 1600 900"></svg>
+<div class="foot" id="foot"><span><strong>Formal Languages</strong>UniTN 2026/27 · the skills you have unlocked</span><span id="total"></span></div>
+</div></div>
+<div class="bar" id="bar">
+<button id="prev" aria-label="Previous step">◀</button><button id="next" aria-label="Next step">▶</button>
+<button id="build">Build from the roots</button><button id="all">Show all</button>
+<span class="sep"></span><span id="legend"></span>
+<span class="hint">← → step · 1–7 module · Esc clear · F full screen</span>
+</div>
+<script>
+{
+const MOD={F:'Foundations',U:'Untyped λ',S:'Simply typed λ',P:'System F',W:'While',J:'Featherweight Java',M:'WebAssembly'};
+const TAG={F:'Found.',U:'ULC',S:'STLC',P:'Sys F',W:'While',J:'FJ',M:'Wasm'};
+const TIERS=[['Foundations','the toolkit',785],['Languages','what we formalised',595],['Formalising','how we defined them',405],['Proving','what we showed',215],['Goal','why it matters',62]];
+const N=[
+ {id:'ind',t:0,x:330,title:'Inductive definitions',pts:[['F','Rules & derivation trees'],['F','Induction principle']]},
+ {id:'gram',t:0,x:800,title:'Grammars',pts:[['F','Chomsky hierarchy'],['F','BNF & abstract syntax']]},
+ {id:'auto',t:0,x:1270,title:'Finite automata',pts:[['F','DFA, NFA, subset construction'],['F','Regular expressions & Kleene']]},
+ {id:'lc',t:1,x:400,title:'Lambda calculus',pts:[['U','Terms, binding, substitution'],['S','Simple types: →, ℕ, ×, +'],['P','Polymorphism: ∀ and ∃']]},
+ {id:'imp',t:1,x:800,title:'Imperative & objects',pts:[['W','Stores, procedures, linking'],['J','Classes, fields, methods, heap']]},
+ {id:'stack',t:1,x:1200,title:'Stack machines',pts:[['M','Instructions on a value stack'],['M','Blocks, jumps']]},
+ {id:'sem',t:2,x:330,title:'Operational semantics',pts:[['U','Small-step SOS and COS'],['W','Big-step evaluation with stores'],['J','Evaluation with objects on a heap'],['M','Stack-machine reduction']]},
+ {id:'typ',t:2,x:800,title:'Type systems',pts:[['S','Typing judgements Γ ⊢ t : τ'],['J','Class tables & subtyping'],['M','Stack types t₁* → t₂*']]},
+ {id:'ext',t:2,x:1270,title:'Encodings',pts:[['S','Formalising encodings'],['S','Correctness of encodings']]},
+ {id:'eq',t:3,x:520,title:'Semantic metatheory',pts:[['U','Induction'],['U','And/or connectors'],['S','Forall/exists connectors']]},
+ {id:'snd',t:3,x:1080,title:'Type soundness',pts:[['S','Progress & preservation'],['M','Soundness via state typing']]},
+ {id:'goal',t:4,x:800,goal:1,title:'★ Formalise a language',desc:'Define a language, or extend one, and prove it has a basic property.'},
+ {id:'cc',t:5,x:300,y:62,ghost:1,title:'Compilers',desc:'STLC → ULC, While → Wasm'},
+ {id:'mech',t:5,x:530,y:62,ghost:1,title:'Mechanised proofs',desc:'Rocq, Agda, Lean'},
+ {id:'ctx',t:5,x:1070,y:62,ghost:1,title:'Program equivalence',desc:'Contextual, logical relations'},
+ {id:'sec',t:5,x:1300,y:62,ghost:1,title:'Secure compilation',desc:'Compilers that keep guarantees'}];
+const E=[['ind','lc'],['ind','imp'],['gram','lc'],['gram','imp'],['gram','stack'],['auto','stack'],
+ ['lc','sem'],['lc','typ'],['lc','ext'],['imp','sem'],['imp','typ'],['stack','sem'],['stack','typ'],
+ ['sem','eq'],['sem','snd'],['typ','snd'],['eq','goal'],['snd','goal'],['ext','goal'],
+ ['goal','mech'],['mech','cc'],['goal','ctx'],['ctx','sec']];
+const by={};N.forEach(n=>by[n.id]=n);
+const stage=document.getElementById('stage'),svg=document.getElementById('edges');
+TIERS.forEach((t,i)=>{const d=document.createElement('div');d.className='tier';d.dataset.t=i;d.innerHTML=`<b>${t[0]}</b>${t[1]}`;d.style.top=(t[2]-22)+'px';stage.appendChild(d)});
+N.forEach(n=>{const d=document.createElement('div');d.className='node'+(n.goal?' goal':'')+(n.ghost?' ghost':'');d.id='n-'+n.id;
+ let h=`<h3><span>${n.title}</span>${n.pts?`<small>${n.pts.length} pt${n.pts.length>1?'s':''}</small>`:''}</h3>`;
+ if(n.pts)h+=n.pts.map(p=>`<div class="pt" data-m="${p[0]}" style="--c:var(--${p[0]})"><i></i><span>${p[1]}</span><em>${TAG[p[0]]}</em></div>`).join('');
+ if(n.desc)h+=`<p>${n.ghost?'Beyond FL · ':''}${n.desc}</p>`;
+ d.innerHTML=h;stage.appendChild(d);n.el=d});
+const pts=N.reduce((a,n)=>a+(n.pts?n.pts.length:0),0);
+document.getElementById('total').textContent=`${pts} skill points · ${N.filter(n=>n.pts).length} nodes · 7 modules`;
+function place(){N.forEach(n=>{const w=n.el.offsetWidth,h=n.el.offsetHeight,cy=n.y??TIERS[n.t]?.[2]??62;n.el.style.left=(n.x-w/2)+'px';n.el.style.top=(cy-h/2)+'px';n.w=w;n.h=h;n.cy=cy})}
+const EC={ind:0,lc:0,sem:0,eq:0,gram:1,imp:1,typ:1,snd:1,auto:2,stack:2,ext:2};
+const PAL=[['#7dd3fc','none'],['#fde68a','10 5'],['#a7f3d0','14 5 3 5']];
+function ports(){const out={},inn={};E.forEach(([a,b])=>{if(by[b].ghost)return;(out[a]??=[]).push(b);(inn[b]??=[]).push(a)});
+ const P={};const spread=(id,list,k)=>{list.sort((u,v)=>by[u].x-by[v].x);const n=by[id],w=n.w*.7;list.forEach((o,i)=>{P[k+id+'>'+o]=n.x-w/2+w*(i+1)/(list.length+1)})};
+ for(const id in out)spread(id,out[id],'o');for(const id in inn)spread(id,inn[id],'i');return P}
+function edges(){const P=ports();
+ let defs='<defs>'+PAL.map((c,i)=>`<marker id="ar${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c[0]}"/></marker>`).join('')+'</defs>';
+ svg.innerHTML=defs+E.map(([a,b])=>{const A=by[a],B=by[b];let p,st='',mk='',dot='';
+ if(B.ghost){const x1=A.x+(B.x<A.x?-A.w/2:A.w/2),y1=A.cy,x2=B.x+(B.x<A.x?B.w/2:-B.w/2);p=`M${x1},${y1} L${x2},${B.cy}`}
+ else{const c=EC[a]??0,x1=P['o'+a+'>'+b],y1=A.cy-A.h/2,x2=P['i'+b+'>'+a],y2=B.cy+B.h/2+2,m=y2+(y1-y2)*(.32+.18*c);
+  if(B.t-A.t>1){const X=A.x+A.w/2-28,Y=y2+20;p=`M${X},${y1} L${X},${Y+12} Q${X},${Y} ${X-12},${Y} L${x2+12},${Y} Q${x2},${Y} ${x2},${Y-12} L${x2},${y2}`;dot=`<circle class="port" data-a="${a}" data-b="${b}" cx="${X}" cy="${y1}" r="4" style="--ec:${PAL[c][0]}"/>`}
+  else p=`M${x1},${y1} C${x1},${m} ${x2+(x1-x2)*.4},${y2+(y1-y2)*.4} ${x2},${y2}`;st=` style="--ec:${PAL[c][0]};--ed:${PAL[c][1]}"`;mk=` marker-end="url(#ar${c})"`;
+  if(!dot)dot=`<circle class="port" data-a="${a}" data-b="${b}" cx="${x1}" cy="${y1}" r="4"${st}/>`}
+ return `<path class="edge${B.ghost?' ghost':''}" data-a="${a}" data-b="${b}" d="${p}"${st}${mk}/>`+dot}).join('')}
+let step=5,mod=null,hover=null;
+function anc(id,s=new Set()){E.forEach(([a,b])=>{if(b===id&&!s.has(a)){s.add(a);anc(a,s)}});return s}
+function desc(id,s=new Set()){E.forEach(([a,b])=>{if(a===id&&!s.has(b)){s.add(b);desc(b,s)}});return s}
+function render(){
+ const rel=hover?new Set([hover,...anc(hover),...desc(hover)]):null;
+ N.forEach(n=>{const vis=n.t<=step;n.el.classList.toggle('hidden',!vis);
+  let dim=false;if(rel)dim=!rel.has(n.id);else if(mod)dim=!(n.pts||[]).some(p=>p[0]===mod);
+  n.el.classList.toggle('dim',dim);n.el.classList.toggle('hl',hover===n.id);
+  n.el.querySelectorAll('.pt').forEach(p=>p.classList.toggle('dim',!!mod&&p.dataset.m!==mod))});
+ document.querySelectorAll('.tier').forEach(t=>t.classList.toggle('hidden',+t.dataset.t>step));
+ svg.querySelectorAll('.edge,.port').forEach(e=>{const a=by[e.dataset.a],b=by[e.dataset.b];const vis=a.t<=step&&b.t<=step;
+  const on=rel?rel.has(a.id)&&rel.has(b.id):!mod;e.style.opacity=vis?(on?1:.15):0;e.classList.toggle('hot',!!rel&&on)});
+ document.querySelectorAll('[data-mod]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mod===mod))}
+const lg=document.getElementById('legend');
+lg.innerHTML=Object.keys(MOD).map((k,i)=>`<button data-mod="${k}" style="--c:var(--${k})" aria-pressed="false" title="Key ${i+1}"><span class="sw"></span>${MOD[k]}</button>`).join(' ');
+lg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mod=mod===b.dataset.mod?null:b.dataset.mod;render()});
+N.forEach(n=>{n.el.addEventListener('mouseenter',()=>{hover=n.id;render()});n.el.addEventListener('mouseleave',()=>{hover=null;render()})});
+const go=s=>{step=Math.max(0,Math.min(5,s));render()};
+document.getElementById('prev').onclick=()=>go(step-1);document.getElementById('next').onclick=()=>go(step+1);
+document.getElementById('build').onclick=()=>go(0);document.getElementById('all').onclick=()=>go(5);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(step+1)}
+ else if(e.key==='ArrowLeft'||e.key==='PageUp')go(step-1);
+ else if(e.key==='Escape'){mod=null;hover=null;render()}
+ else if(e.key>='1'&&e.key<='7'){const k=Object.keys(MOD)[+e.key-1];mod=mod===k?null:k;render()}
+ else if(e.key==='f'||e.key==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(_){}}});
+const wrap=document.getElementById('wrap');
+function fit(){const s=Math.min(wrap.clientWidth/1600,wrap.clientHeight/900);stage.style.transform=`translate(${(wrap.clientWidth-1600*s)/2}px,${(wrap.clientHeight-900*s)/2}px) scale(${s})`}
+const ro=new ResizeObserver(fit);ro.observe(wrap);
+if(location.hash==='#export')document.body.classList.add('export');
+const start=()=>{place();edges();fit();render()};
+(document.fonts?document.fonts.ready:Promise.resolve()).then(start);start();
+}
+</script>
+</body>
+</html>
